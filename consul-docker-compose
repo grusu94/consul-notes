@@ -1,0 +1,85 @@
+version: '3.7'
+services:
+  consul1:
+    image: hashicorp/consul:1.19.2
+    container_name: consul1
+    networks:
+      - consul-net
+    ports:
+      - "8500:8500"         # HTTP API + UI
+      - "8600:8600/udp"     # DNS
+    volumes:
+      - consul1-data:/consul/data
+      - ./consul-config:/consul/config1
+      - ./consul-logs:/consul/logs
+    command: >
+      /bin/sh -c "
+      consul agent -server -ui -node=consul1
+      -bootstrap-expect=3
+      -bind=0.0.0.0
+      -client=0.0.0.0
+      -retry-join=consul2
+      -retry-join=consul3
+      -data-dir=/consul/data
+      -config-dir=/consul/config1
+      -log-file=/consul/logs/consul.log
+      2>&1 | grep -v 'agent.http: This request used the token query parameter which is deprecated'"
+
+  consul2:
+    image: hashicorp/consul:1.19.2
+    container_name: consul2
+    networks:
+      - consul-net
+    ports:
+      - "8501:8500"
+      - "8601:8600/udp"
+    volumes:
+      - consul2-data:/consul/data
+      - ./consul-config:/consul/config2
+      - ./consul-logs:/consul/logs
+    command: >
+      /bin/sh -c "
+      consul agent -server -ui -node=consul2
+      -bootstrap-expect=3
+      -bind=0.0.0.0
+      -client=0.0.0.0
+      -retry-join=consul1
+      -retry-join=consul3
+      -data-dir=/consul/data
+      -config-dir=/consul/config2
+      -log-file=/consul/logs/consul.log
+      2>&1 | grep -v 'agent.http: This request used the token query parameter which is deprecated'"
+
+  consul3:
+    image: hashicorp/consul:1.19.2
+    container_name: consul3
+    networks:
+      - consul-net
+    ports:
+      - "8502:8500"
+      - "8602:8600/udp"
+    volumes:
+      - consul3-data:/consul/data
+      - ./consul-config:/consul/config3
+      - ./consul-logs:/consul/logs
+    command: >
+      /bin/sh -c "
+      consul agent -server -ui -node=consul3
+      -bootstrap-expect=3
+      -bind=0.0.0.0
+      -client=0.0.0.0
+      -retry-join=consul1
+      -retry-join=consul2
+      -data-dir=/consul/data
+      -config-dir=/consul/config3
+      -log-file=/consul/logs/consul.log
+      2>&1 | grep -v 'agent.http: This request used the token query parameter which is deprecated'"
+
+networks:
+  consul-net:
+    driver: bridge
+
+volumes:
+  consul1-data:
+  consul2-data:
+  consul3-data:
