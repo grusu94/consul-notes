@@ -1,0 +1,25 @@
+receivers:
+  zipkin:
+    endpoint: 0.0.0.0:9411
+
+processors:
+  batch:
+
+exporters:
+  logging:
+    loglevel: debug
+  elasticsearch:
+    endpoints: ["http://elasticsearch:9200"]
+    traces_index: sleuth-traces
+    logs_index: sleuth-logs
+    timeout: 30s
+
+service:
+  telemetry:
+    logs:
+      level: debug
+  pipelines:
+    traces:
+      receivers: [zipkin]
+      processors: [batch]
+      exporters: [elasticsearch, logging]
